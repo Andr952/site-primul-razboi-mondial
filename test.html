@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+
+<head>
+
+  <title>Primul Război Mondial</title>
+
+  <style>
+
+    body { margin: 0; background: #111; color: white; font-family: Arial; overflow: scroll; }
+    h1 { text-align: center; margin-top: 30px; }
+    img { width: 1000px; height: 600px; display: block; margin: 0 auto; transition: opacity 0.5s; }
+    img.fade { opacity: 0; }
+    #controls { text-align: center; margin-top: 20px; }
+    button { padding: 10px 20px; margin: 10px; border: 3px solid #C3C3C3; background: #444; color: white; cursor: pointer; border-radius: 10px; font-size: 16px; }
+    button:hover { background: #666; border: 3px solid #FFFFFF;}
+    #year { font-size: 50px;}
+    #eventbox { width: 57%; margin: auto; margin-top: 20px; background: #222; padding: 15px; border-radius: 10px; text-align: center; min-height: 60px; transition: opacity 0.5s; }
+    #eventbox.fade { opacity: 0; }
+    #progresscontainer { width: 59%; margin: 12px auto; background: #333; border-radius: 10px; height: 15px; }
+    #progressbar { height: 100%; border-radius: 10px; transition: width 0.4s; background: #c0392b; }
+    #counter { text-align: center; margin-top: 6px; font-size: 13px; color: #888; }
+    #playb { background: #c0392b; }
+    #playb:hover { background: #e74c3c; }
+    #factionb { background: #2980b9; }
+    #factionb:hover { background: #3498db; }
+
+  </style>
+
+</head>
+ 
+<body>
+ 
+  <h1>Primul Război Mondial</h1>
+  <img id="map" src="ww1start.png">
+ 
+  <div id="controls">
+    <button id="factionb" onclick="faction()">Alianțe ▶</button>
+    <button onclick="prev()">◀ Anterior</button>
+    <span id="year">28.06.1914</span>
+    <button onclick="next()">Următor ▶</button>
+    <button id="playb" onclick="play()">▶ Auto</button>
+  </div>
+ 
+  <div id="progresscontainer">
+    <div id="progressbar" style="width: 0%"></div>
+  </div>
+
+  <div id="counter">1 / 27</div>
+ 
+  <div id="eventbox">Asasinarea lui Franz Ferdinand.</div>
+
+  <div style="text-align:center; margin-top:14px;">
+    <select id="yearselect" onchange="gotoyear(this.value)" style="padding:8px 14px; background:#222; color:white; border:1px solid #555; border-radius:10px; font-size:15px; cursor:pointer; width:160px;">
+      <option value="1914">1914</option>
+      <option value="1915">1915</option>
+      <option value="1916">1916</option>
+      <option value="1917">1917</option>
+      <option value="1918">1918</option>
+      <option value="1919-1922">1919-1922</option>
+    </select>
+  </div>
+ 
+  <script>
+
+    let mod=0;
+    let mapcounter=0;
+    let intervalauto=null;
+    let inplay=false;
+ 
+    const maps= [
+      { start: 0,  count: 27 },
+      { start: 27, count: 25 }
+    ];
+ 
+    const events= [
+
+      { date: "28.06.1914", text: "Asasinarea lui Franz Ferdinand.", image: "ww1start.png" },
+      { date: "28.07.1914", text: "Austro-Ungaria declară război Serbiei.", image: "ww1start.png" },
+      { date: "04.08.1914", text: "Germania declară război Belgiei si Luxembourgului. Marea Britanie intra în razboi pentru a-i apăra pe belgieni.", image: "ww1start.png" },
+      { date: "05.09.1914", text: "Începe prima luptă de la Marne.", image: "ww1marne.png" },
+      { date: "29.10.1914", text: "Imperiul Otoman intră în război de partea Puterilor Centrale.", image: "ww1marne.png" },
+      { date: "22.04.1915", text: "Începe a doua luptă de la Ypres, primul atac cu arme chimice.", image: "ww1ypres.png" },
+      { date: "23.05.1915", text: "Italia intră în război de partea Antantei.", image: "ww1italy.png" },
+      { date: "14.10.1915", text: "Bulgaria intră în război de partea Puterilor Centrale.", image: "ww1bulgaria.png" },
+      { date: "24.11.1915", text: "Serbia este ocupată și guvernul se retrage prin Albania în insula Corfu. Albania este invadată de Puterile Centrale pentru a-i urmări pe sârbi.", image: "ww1serbia.png" },
+      { date: "21.02.1916", text: "Începe lupta de la Verdun, care durează pana pe 18 decembrie.", image: "ww1serbia.png" },
+      { date: "01.07.1916", text: "Începe batalia de pe Somme, care durează pana pe 18 noiembrie.", image: "ww1serbia.png" },
+      { date: "27.08.1916", text: "România intră în război de partea Antantei.", image: "ww1romania.png" },
+      { date: "06.12.1916", text: "Guvernul Românesc se retrage la Iași dupa capturarea Bucureștiului de către feldmareşalul August von Mackensen.", image: "ww1romanialose.png" },
+      { date: "06.04.1917", text: "SUA intră în război de partea Antantei.", image: "ww1usa.png" },
+      { date: "29.06.1917", text: "Grecia intră în război de partea Antantei.", image: "ww1greece.png" },
+      { date: "07.11.1917", text: "Începe revoluția din Octombrie în Rusia, iar comuniștii preiau puterea.", image: "ww1sovrev.png" },
+      { date: "09.12.1917", text: "Este semnat armistițiul de la Focșani intre România și Puterile Centrale.", image: "ww1romcap.png" },
+      { date: "22.12.1917", text: "Încep negocierile pentru pace între Rusia și Puterile Centrale, la Brest-Litovsk.", image: "ww1sovcap.png" },
+      { date: "22.01.1918", text: "Ucraina își declară independența.", image: "ww1ukr.png" },
+      { date: "09.04.1918", text: "România se unește cu Basarabia.", image: "ww1mol.png" },
+      { date: "07.05.1918", text: "Este semnat tratatul de la București între România și Puterile Centrale.", image: "ww1romtreaty.png" },
+      { date: "29.09.1918", text: "Este semnat armisitiul de la Tesalonic între Bulgaria și Antanta.", image: "ww1bulcap.png" },
+      { date: "30.10.1918", text: "Este semnat armistitiul de la Mudros între Imperiul Otoman și Antanta.", image: "ww1turcap.png" },
+      { date: "03.11.1918", text: "Este semnat armistitiul de la Villa Giusti între Imperiul Austro-Ungar și Antanta.", image: "ww1auscap.png" },
+      { date: "11.11.1918", text: "Este semnat armistitiul de la Compiègne între Germania și Antanta.", image: "ww1gercap.png" },
+      { date: "16.11.1918", text: "Este declarată Republica Democrată Ungară dupa dizolvarea Imperiului Austro-Ungar.", image: "ww1end.png" },
+      { date: "1919-1922", text: "21.01.1919: Începe Războiul Irlandez de Independență. \n 21.03.1919: Este proclamată Republica Sovietică Ungaria. \n 15.05.1919: Incepe Războiul Greco-Turc. \n 28.06.1919: Este semnat Tratatul de la Versailles cu Germania. \n 03.08.1919: Armata română intră în Budapesta, înlocuind guvernul comunist ungar si terminând Războiul Româno-Ungar. \n 10.09.1919: Este semnat tratatul de la Saint-Germain-en-Laye cu Austria. \n 27.11.1919: Este semnat tratatul de la Neuilly-sur-Seine cu Bulgaria. \n 04.06.1920: Este semnat tratatul de la Trianon cu Ungaria. \n 10.08.1920: Este semnat tratatul de la Sèvres cu Imperiul Otoman. \n 11.07.1921: Se termină Războiul Irlandez de Independență, cu o victorie Irlandeză. \n 31.10.1922: Benito Mussolini preia puterea în Italia în urma Marșului asupra Romei. \n", image: "ww1final.png" },
+
+      { date: "28.06.1914", text: "Asasinarea lui Franz Ferdinand.", image: "fww1before.png" },
+      { date: "28.07.1914", text: "Austro-Ungaria declară război Serbiei.", image: "fww1start.png" },
+      { date: "04.08.1914", text: "Germania declară război Belgiei si Luxembourgului. Marea Britanie intra în razboi pentru a-i apăra pe belgieni.", image: "fww1belgium.png" },
+      { date: "05.09.1914", text: "Începe prima luptă de la Marne.", image: "fww1marne.png" },
+      { date: "29.10.1914", text: "Imperiul Otoman intră în război de partea Puterilor Centrale.", image: "fww1tur.png" },
+      { date: "22.04.1915", text: "Începe a doua luptă de la Ypres, primul atac cu arme chimice.", image: "fww1ypres.png" },
+      { date: "23.05.1915", text: "Italia intră în război de partea Antantei.", image: "fww1italy.png" },
+      { date: "14.10.1915", text: "Bulgaria intră în război de partea Puterilor Centrale.", image: "fww1bulgaria.png" },
+      { date: "24.11.1915", text: "Serbia este ocupată și guvernul se retrage prin Albania în insula Corfu. Albania este invadată de Puterile Centrale pentru a-i urmări pe sârbi.", image: "fww1serbia.png" },
+      { date: "21.02.1916", text: "Începe lupta de la Verdun, care durează pana pe 18 decembrie.", image: "fww1serbia.png" },
+      { date: "01.07.1916", text: "Începe batalia de pe Somme, care durează pana pe 18 noiembrie.", image: "fww1serbia.png" },
+      { date: "27.08.1916", text: "România intră în război de partea Antantei.", image: "fww1romania.png" },
+      { date: "06.12.1916", text: "Guvernul Românesc se retrage la Iași dupa capturarea Bucureștiului de către feldmareşalul August von Mackensen.", image: "fww1romanialose.png" },
+      { date: "06.04.1917", text: "SUA intră în război de partea Antantei.", image: "fww1usa.png" },
+      { date: "29.06.1917", text: "Grecia intră în război de partea Antantei.", image: "fww1greece.png" },
+      { date: "07.11.1917", text: "Începe revoluția din Octombrie în Rusia, iar comuniștii preiau puterea.", image: "fww1sovrev.png" },
+      { date: "09.12.1917", text: "Este semnat armistițiul de la Focșani intre România și Puterile Centrale.", image: "fww1romcap.png" },
+      { date: "22.12.1917", text: "Încep negocierile pentru pace între Rusia și Puterile Centrale, la Brest-Litovsk.", image: "fww1sovcap.png" },
+      { date: "22.01.1918", text: "Ucraina își declară independența.", image: "fww1ukr.png" },
+      { date: "09.04.1918", text: "România se unește cu Basarabia.", image: "fww1mol.png" },
+      { date: "07.05.1918", text: "Este semnat tratatul de la București între România și Puterile Centrale.", image: "fww1romtreaty.png" },
+      { date: "29.09.1918", text: "Este semnat armisitiul de la Tesalonic între Bulgaria și Antanta.", image: "fww1bulcap.png" },
+      { date: "30.10.1918", text: "Este semnat armistitiul de la Mudros intre Imperiul Otoman si Antanta.", image: "fww1turcap.png" },
+      { date: "03.11.1918", text: "Este semnat armistitiul de la Villa Giusti între Imperiul Austro-Ungar și Antanta.", image: "fww1auscap.png" },
+      { date: "11.11.1918", text: "Este semnat armistitiul de la Compiègne între Germania și Antanta.", image: "fww1gercap.png" }
+    ];
+ 
+    function modcurent() { 
+	return maps[mod]; 
+    }
+
+    function totalmapcounter() { 
+	return modcurent().start+mapcounter; 
+    }
+ 
+    function getyear(datestr) {
+      if (datestr.startsWith("1919")) 
+	return "1919-1922";
+      const parts=datestr.split(".");
+      return parts[parts.length-1];
+    }
+ 
+    function gotoyear(year) {
+      stoplay();
+      const m=modcurent();
+      for (let i=0; i<m.count; i++) {
+        if (getyear(events[m.start+i].date)==year) {
+          mapcounter=i;
+          update();
+          return;
+        }
+      }
+    }
+ 
+    function syncyearselect() {
+      const year=getyear(events[totalmapcounter()].date);
+      const sel=document.getElementById("yearselect");
+      if(mod!=0)
+	sel.options[5].disabled=true;
+      else
+	sel.options[5].disabled=false;
+      if(sel.value!=year) 
+	sel.value=year;
+    }
+ 
+    function update() {
+      const img=document.getElementById("map");
+      const box=document.getElementById("eventbox");
+      const m=modcurent();
+ 
+      img.classList.add("fade");
+      box.classList.add("fade");
+ 
+      setTimeout(() => {
+        const ev=events[totalmapcounter()];
+        box.innerText=ev.text;
+        document.getElementById("year").innerText=ev.date;
+        img.src=ev.image;
+ 
+        const pct=mapcounter/(m.count-1)*100;
+        document.getElementById("progressbar").style.width = pct + "%";
+ 
+        document.getElementById("counter").innerText=(mapcounter+1)+" / "+m.count;
+ 
+        syncyearselect();
+ 
+        img.classList.remove("fade");
+        box.classList.remove("fade");
+      }, 500);
+    }
+ 
+    function next() {
+      const m=modcurent();
+      if(mapcounter<m.count-1) { 
+	mapcounter++; 
+	update(); }
+      else if (inplay) 
+	stoplay();
+    }
+ 
+    function prev() {
+      if(mapcounter>0) {
+	mapcounter--; 
+	update(); 
+      }
+    }
+ 
+    function faction() {
+      stoplay();
+      if(mod==0)
+   	mod=1;
+      else
+   	mod=0;
+      mapcounter=Math.min(mapcounter,modcurent().count-1);
+      if(mod==0)
+   	document.getElementById("factionb").textContent="Alianțe ▶";
+      else
+   	document.getElementById("factionb").textContent="◀ Țari";
+      update();
+    }
+ 
+    function play() { 
+      if(inplay) 
+	stoplay();
+      else 
+	startplay(); }
+
+    function tick() {
+      if (mapcounter<modcurent().count-1) { 
+	mapcounter++; 
+	update(); }
+      else 
+	stoplay(); 
+    }
+ 
+    function startplay() {
+      inplay=true;
+      document.getElementById("playb").textContent="⏸ Stop";
+      intervalauto=setInterval(tick,3000);
+    }
+ 
+    function stoplay() {
+      inplay=false;
+      document.getElementById("playb").textContent="▶ Auto";
+      clearInterval(intervalauto);
+    }
+ 
+    document.addEventListener("keydown", function(e) {
+      if(e.key=="ArrowRight") { 
+	e.preventDefault(); 
+	next(); }
+      else if(e.key=="ArrowLeft") { 
+	e.preventDefault(); 
+	prev(); }
+      else if(e.key==" ") { 
+	e.preventDefault(); 
+	play(); }
+    });
+ 
+    update();
+
+  </script>
+ 
+</body>
+</html>
